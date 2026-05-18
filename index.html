@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>五子棋 — Gomoku</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=ZCOOL+XiaoWei&family=Noto+Serif+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --wood-light: #d9a96a;
+    --wood-mid: #b8854a;
+    --wood-dark: #8b5e34;
+    --wood-darker: #5c3a1f;
+    --ink: #1a1612;
+    --ink-soft: #3d342a;
+    --paper: #f5ecd9;
+    --paper-dark: #e8dcc0;
+    --red-seal: #9b2c2c;
+    --red-soft: #c44545;
+    --gold: #b8924a;
+    --shadow: rgba(28, 18, 8, 0.3);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body { background: #2a1a0d; min-height: 100vh; }
+
+  body {
+    font-family: 'Noto Serif TC', serif;
+    color: var(--ink);
+    padding: 24px 16px 60px;
+    /* 深色木紋背景 */
+    background-color: #2a1a0d;
+    background-image:
+      radial-gradient(ellipse at top, rgba(139, 94, 52, 0.4) 0%, transparent 60%),
+      radial-gradient(ellipse at bottom, rgba(0, 0, 0, 0.5) 0%, transparent 60%);
+    background-attachment: fixed;
+  }
+
+  .container {
+    max-width: 680px;
+    margin: 0 auto;
+    position: relative;
+  }
+
+  /* ─── 標題 ─── */
+  header {
+    text-align: center;
+    margin-bottom: 24px;
+    color: var(--paper);
+    position: relative;
+  }
+
+  .title-deco {
+    font-family: 'Ma Shan Zheng', cursive;
+    color: var(--red-soft);
+    font-size: 16px;
+    letter-spacing: 0.5em;
+    margin-bottom: 4px;
+    opacity: 0.85;
+  }
+
+  .title-main {
+    font-family: 'Ma Shan Zheng', 'Noto Serif TC', cursive;
+    font-size: clamp(40px, 8vw, 56px);
+    font-weight: 400;
+    letter-spacing: 0.3em;
+    color: var(--paper);
+    text-shadow: 2px 2px 0 var(--wood-darker), 0 0 20px rgba(184, 146, 74, 0.3);
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+
+  .title-en {
+    font-family: 'ZCOOL XiaoWei', serif;
+    font-size: 13px;
+    color: var(--wood-light);
+    letter-spacing: 0.6em;
+    opacity: 0.7;
+  }
+
+  /* ─── 控制面板 ─── */
+  .control-panel {
+    background: linear-gradient(135deg, var(--wood-mid), var(--wood-dark));
+    border: 2px solid var(--wood-darker);
+    border-radius: 4px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    box-shadow: 0 4px 12px var(--shadow), inset 0 1px 0 rgba(255,255,255,0.1);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .panel-section {
+    text-align: center;
+  }
+
+  .panel-label {
+    font-family: 'ZCOOL XiaoWei', serif;
+    font-size: 13px;
+    color: var(--paper);
+    margin-bottom: 6px;
+    letter-spacing: 0.2em;
+  }
+
+  .panel-buttons {
+    display: flex;
+    gap: 4px;
+    justify-content: center;
+  }
+
+  .chip-btn {
+    font-family: 'Noto Serif TC', serif;
+    font-weight: 500;
+    font-size: 13px;
+    padding: 5px 11px;
+    background: rgba(245, 236, 217, 0.15);
+    border: 1px solid var(--paper);
+    color: var(--paper);
+    cursor: pointer;
+    transition: all 0.15s;
+    border-radius: 2px;
+  }
+
+  .chip-btn:hover {
+    background: rgba(245, 236, 217, 0.3);
+  }
+
+  .chip-btn.active {
+    background: var(--paper);
+    color: var(--wood-darker);
+    font-weight: 700;
+  }
+
+  /* ─── 狀態列 ─── */
+  .status-bar {
+    background: var(--paper);
+    border: 2px solid var(--wood-darker);
+    border-radius: 4px;
+    padding: 10px 16px;
+    margin-bottom: 16px;
+    text-align: center;
+    box-shadow: 0 2px 8px var(--shadow);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 48px;
+  }
+
+  .status-stone {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .status-stone.black {
+    background: radial-gradient(circle at 35% 30%, #555, #000);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.4);
+  }
+
+  .status-stone.white {
+    background: radial-gradient(circle at 35% 30%, #fff, #d8d0bf);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.3);
+    border: 1px solid #b8b0a0;
+  }
+
+  .status-text {
+    font-family: 'Noto Serif TC', serif;
+    font-size: 16px;
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .status-text.win { color: var(--red-seal); font-weight: 700; }
+  .status-text.lose { color: var(--ink-soft); }
+  .status-text.draw { color: var(--wood-darker); }
+
+  /* ─── 棋盤 ─── */
+  .board-wrap {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 18px;
+  }
+
+  .board-outer {
+    /* 木紋邊框 */
+    background:
+      linear-gradient(135deg, var(--wood-light), var(--wood-mid) 30%, var(--wood-dark) 70%, var(--wood-mid)),
+      var(--wood-mid);
+    padding: 24px;
+    border-radius: 6px;
+    box-shadow:
+      0 8px 24px rgba(0, 0, 0, 0.5),
+      inset 0 0 0 2px var(--wood-darker),
+      inset 0 0 30px rgba(0, 0, 0, 0.2);
+    position: relative;
+  }
+
+  /* 邊角裝飾「壽」字風印章 */
+  .corner-seal {
+    position: absolute;
+    width: 28px;
+    height: 28px;
+    border: 1.5px solid var(--red-seal);
+    color: var(--red-seal);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Ma Shan Zheng', cursive;
+    font-size: 18px;
+    opacity: 0.8;
+    background: rgba(245, 236, 217, 0.6);
+  }
+  .corner-seal.tl { top: 4px; left: 4px; }
+  .corner-seal.tr { top: 4px; right: 4px; }
+  .corner-seal.bl { bottom: 4px; left: 4px; }
+  .corner-seal.br { bottom: 4px; right: 4px; }
+
+  .board {
+    position: relative;
+    width: min(560px, 88vw);
+    aspect-ratio: 1;
+    /* 棋盤面：木質紋理 */
+    background:
+      radial-gradient(ellipse at 30% 20%, rgba(255, 220, 160, 0.3), transparent 50%),
+      radial-gradient(ellipse at 70% 80%, rgba(120, 70, 30, 0.2), transparent 50%),
+      linear-gradient(135deg, #e0b888, #c89a60 50%, #d4a878);
+    box-shadow: inset 0 0 20px rgba(80, 50, 20, 0.4);
+    /* 加木紋線條 */
+  }
+
+  .board::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      repeating-linear-gradient(
+        85deg,
+        transparent 0,
+        transparent 8px,
+        rgba(120, 70, 30, 0.04) 8px,
+        rgba(120, 70, 30, 0.04) 9px
+      );
+    pointer-events: none;
+  }
+
+  .board-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+  }
+
+  .board-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 2;
+    cursor: crosshair;
+  }
+
+  /* ─── 計分板 ─── */
+  .scoreboard {
+    background: linear-gradient(135deg, var(--wood-mid), var(--wood-dark));
+    border: 2px solid var(--wood-darker);
+    border-radius: 4px;
+    padding: 12px;
+    margin-bottom: 16px;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    text-align: center;
+    color: var(--paper);
+    box-shadow: 0 3px 10px var(--shadow);
+  }
+
+  .score-cell { padding: 4px; }
+  .score-cell + .score-cell { border-left: 1px solid rgba(245, 236, 217, 0.3); }
+
+  .score-label {
+    font-family: 'ZCOOL XiaoWei', serif;
+    font-size: 12px;
+    color: var(--paper);
+    opacity: 0.85;
+    margin-bottom: 4px;
+    letter-spacing: 0.15em;
+  }
+
+  .score-num {
+    font-family: 'Ma Shan Zheng', cursive;
+    font-size: 26px;
+    line-height: 1;
+    color: var(--paper);
+  }
+
+  .score-num.win-c { color: var(--gold); }
+
+  /* ─── 動作按鈕 ─── */
+  .actions {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .action-btn {
+    font-family: 'Noto Serif TC', serif;
+    font-weight: 500;
+    font-size: 15px;
+    padding: 10px 22px;
+    background: linear-gradient(135deg, var(--red-soft), var(--red-seal));
+    border: 1px solid var(--wood-darker);
+    color: var(--paper);
+    cursor: pointer;
+    transition: all 0.2s;
+    border-radius: 3px;
+    letter-spacing: 0.15em;
+    box-shadow: 0 3px 8px var(--shadow);
+  }
+
+  .action-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 5px 12px var(--shadow);
+  }
+
+  .action-btn:active {
+    transform: translateY(1px);
+    box-shadow: 0 1px 4px var(--shadow);
+  }
+
+  .action-btn.secondary {
+    background: linear-gradient(135deg, var(--wood-light), var(--wood-mid));
+    color: var(--ink);
+  }
+
+  .action-btn.secondary:hover { color: var(--ink); }
+
+  .action-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .action-btn:disabled:hover {
+    transform: none;
+  }
+
+  /* ─── AI 對話 ─── */
+  .ai-bubble {
+    background: var(--paper);
+    border: 1px solid var(--wood-dark);
+    border-radius: 4px;
+    padding: 8px 14px;
+    margin-top: 10px;
+    text-align: center;
+    font-family: 'Ma Shan Zheng', cursive;
+    font-size: 16px;
+    color: var(--ink-soft);
+    box-shadow: 0 2px 6px var(--shadow);
+    animation: bubbleIn 0.3s ease;
+    letter-spacing: 0.1em;
+  }
+
+  @keyframes bubbleIn {
+    from { opacity: 0; transform: translateY(-5px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ─── 思考中提示 ─── */
+  .thinking-dots::after {
+    content: '...';
+    animation: dots 1.2s infinite;
+  }
+
+  @keyframes dots {
+    0%, 20% { content: '.'; }
+    40% { content: '..'; }
+    60%, 100% { content: '...'; }
+  }
+
+  /* ─── 響應式 ─── */
+  @media (max-width: 480px) {
+    body { padding: 16px 10px 50px; }
+    .board-outer { padding: 16px; }
+    .corner-seal { width: 22px; height: 22px; font-size: 14px; }
+    .title-main { font-size: 36px; }
+    .control-panel { padding: 12px; gap: 8px; }
+    .chip-btn { padding: 4px 9px; font-size: 12px; }
+    .score-num { font-size: 22px; }
+  }
+
+  .credit {
+    text-align: center;
+    font-family: 'ZCOOL XiaoWei', serif;
+    color: var(--wood-light);
+    opacity: 0.5;
+    font-size: 12px;
+    margin-top: 16px;
+    letter-spacing: 0.3em;
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-deco">◆ ◆ ◆</div>
+      <h1 class="title-main">五 子 棋</h1>
+      <div class="title-en">G O M O K U &nbsp;·&nbsp; 1 5 × 1 5</div>
+    </header>
+
+    <!-- 控制面板 -->
+    <div class="control-panel">
+      <div class="panel-section">
+        <div class="panel-label">先手 / 執黑</div>
+        <div class="panel-buttons" id="first-buttons">
+          <button class="chip-btn active" data-first="player">我</button>
+          <button class="chip-btn" data-first="ai">電腦</button>
+          <button class="chip-btn" data-first="random">隨機</button>
+        </div>
+      </div>
+      <div class="panel-section">
+        <div class="panel-label">難度</div>
+        <div class="panel-buttons" id="diff-buttons">
+          <button class="chip-btn" data-diff="easy">簡單</button>
+          <button class="chip-btn" data-diff="medium">中等</button>
+          <button class="chip-btn active" data-diff="hard">困難</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 狀態列 -->
+    <div class="status-bar" id="status">
+      <div class="status-stone black"></div>
+      <div class="status-text">輪到你下（執黑）</div>
+    </div>
+
+    <!-- 棋盤 -->
+    <div class="board-wrap">
+      <div class="board-outer">
+        <span class="corner-seal tl">壽</span>
+        <span class="corner-seal tr">福</span>
+        <span class="corner-seal bl">禄</span>
+        <span class="corner-seal br">喜</span>
+        <div class="board" id="board">
+          <svg class="board-svg" id="grid-svg" viewBox="0 0 560 560" preserveAspectRatio="xMidYMid meet"></svg>
+          <canvas class="board-canvas" id="board-canvas" width="560" height="560"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- 計分板 -->
+    <div class="scoreboard">
+      <div class="score-cell">
+        <div class="score-label">勝</div>
+        <div class="score-num win-c" id="score-wins">0</div>
+      </div>
+      <div class="score-cell">
+        <div class="score-label">和</div>
+        <div class="score-num" id="score-draws">0</div>
+      </div>
+      <div class="score-cell">
+        <div class="score-label">負</div>
+        <div class="score-num" id="score-losses">0</div>
+      </div>
+    </div>
+
+    <!-- 動作按鈕 -->
+    <div class="actions">
+      <button class="action-btn" onclick="newGame()">新局</button>
+      <button class="action-btn secondary" id="undo-btn" onclick="undoMove()">悔棋</button>
+      <button class="action-btn secondary" onclick="resetScores()">重置計分</button>
+    </div>
+
+    <div class="credit">— 對 弈 之 道 —</div>
+  </div>
+
+<script>
+  // ─────────────────────────────────────
+  //  常數
+  // ─────────────────────────────────────
+  const SIZE = 15;
+  const EMPTY = 0;
+  const BLACK = 1; // 先手（玩家預設執黑）
+  const WHITE = 2;
+
+  const STORAGE_KEY = 'gomoku_scores_v1';
+
+  // ─────────────────────────────────────
+  //  狀態
+  // ─────────────────────────────────────
+  let board = [];
+  let history = []; // [{r, c, color}] 用於悔棋
+  let playerColor = BLACK;
+  let aiColor = WHITE;
+  let currentTurn = BLACK;
+  let gameOver = false;
+  let firstPlayer = 'player';
+  let difficulty = 'hard';
+  let lastLoser = null;
+  let scores = { wins: 0, losses: 0, draws: 0 };
+  let isAiThinking = false;
+  let lastMove = null; // 用於高亮最後一手
+  let winLine = null;  // 獲勝五連的座標
+
+  // ─── 初始化棋盤陣列 ───
+  function initBoard() {
+    board = [];
+    for (let i = 0; i < SIZE; i++) {
+      board.push(new Array(SIZE).fill(EMPTY));
+    }
+  }
+
+  // ─────────────────────────────────────
+  //  繪製棋盤格線
+  // ─────────────────────────────────────
+  const MARGIN = 26;   // 棋盤邊距（從 560 邊算進來）
+  const CELL = (560 - MARGIN * 2) / (SIZE - 1); // 格距
+
+  function drawGridLines() {
+    const svg = document.getElementById('grid-svg');
+    let lines = '';
+    for (let i = 0; i < SIZE; i++) {
+      const pos = MARGIN + i * CELL;
+      // 橫線
+      lines += `<line x1="${MARGIN}" y1="${pos}" x2="${560 - MARGIN}" y2="${pos}" stroke="#1a1612" stroke-width="1" opacity="0.85"/>`;
+      // 直線
+      lines += `<line x1="${pos}" y1="${MARGIN}" x2="${pos}" y2="${560 - MARGIN}" stroke="#1a1612" stroke-width="1" opacity="0.85"/>`;
+    }
+    // 外框稍粗
+    lines += `<rect x="${MARGIN}" y="${MARGIN}" width="${560 - MARGIN*2}" height="${560 - MARGIN*2}"
+      fill="none" stroke="#1a1612" stroke-width="2" opacity="0.95"/>`;
+
+    // 五個星位（天元 + 四個小星）
+    const stars = [[3,3],[3,11],[7,7],[11,3],[11,11]];
+    for (const [r, c] of stars) {
+      const x = MARGIN + c * CELL;
+      const y = MARGIN + r * CELL;
+      lines += `<circle cx="${x}" cy="${y}" r="3.5" fill="#1a1612" opacity="0.85"/>`;
+    }
+
+    svg.innerHTML = lines;
+  }
+
+  // ─────────────────────────────────────
+  //  繪製棋子（Canvas 比較好做漸層）
+  // ─────────────────────────────────────
+  function getCanvas() {
+    return document.getElementById('board-canvas');
+  }
+
+  function drawAll() {
+    const canvas = getCanvas();
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // 畫所有棋子
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        if (board[r][c] !== EMPTY) {
+          drawStone(ctx, r, c, board[r][c]);
+        }
+      }
+    }
+
+    // 最後一手紅點標記
+    if (lastMove && !winLine) {
+      const x = MARGIN + lastMove.c * CELL;
+      const y = MARGIN + lastMove.r * CELL;
+      ctx.beginPath();
+      ctx.arc(x, y, 4, 0, Math.PI * 2);
+      ctx.fillStyle = '#c44545';
+      ctx.fill();
+    }
+
+    // 獲勝線
+    if (winLine) {
+      drawWinLine(ctx);
+    }
+  }
+
+  function drawStone(ctx, r, c, color) {
+    const x = MARGIN + c * CELL;
+    const y = MARGIN + r * CELL;
+    const radius = CELL * 0.42;
+
+    // 陰影
+    ctx.beginPath();
+    ctx.arc(x + 1, y + 2, radius, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+    ctx.fill();
+
+    // 棋子主體（漸層）
+    const gradient = ctx.createRadialGradient(
+      x - radius * 0.3, y - radius * 0.3, 1,
+      x, y, radius
+    );
+    if (color === BLACK) {
+      gradient.addColorStop(0, '#5a5a5a');
+      gradient.addColorStop(0.4, '#1a1a1a');
+      gradient.addColorStop(1, '#000');
+    } else {
+      gradient.addColorStop(0, '#ffffff');
+      gradient.addColorStop(0.6, '#f0e8d4');
+      gradient.addColorStop(1, '#c8c0a8');
+    }
+
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fillStyle = gradient;
+    ctx.fill();
+
+    // 白子加邊框
+    if (color === WHITE) {
+      ctx.strokeStyle = 'rgba(120, 110, 90, 0.5)';
+      ctx.lineWidth = 0.5;
+      ctx.stroke();
+    }
+  }
+
+  function drawWinLine(ctx) {
+    if (!winLine || winLine.length === 0) return;
+    const first = winLine[0];
+    const last = winLine[winLine.length - 1];
+    const x1 = MARGIN + first.c * CELL;
+    const y1 = MARGIN + first.r * CELL;
+    const x2 = MARGIN + last.c * CELL;
+    const y2 = MARGIN + last.r * CELL;
+
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.strokeStyle = 'rgba(196, 69, 69, 0.85)';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+  }
+
+  // ─────────────────────────────────────
+  //  點擊落子
+  // ─────────────────────────────────────
+  function setupCanvasClick() {
+    const canvas = getCanvas();
+    canvas.addEventListener('click', (e) => {
+      if (gameOver || isAiThinking) return;
+      if (currentTurn !== playerColor) return;
+
+      const rect = canvas.getBoundingClientRect();
+      const scale = canvas.width / rect.width;
+      const x = (e.clientX - rect.left) * scale;
+      const y = (e.clientY - rect.top) * scale;
+
+      const c = Math.round((x - MARGIN) / CELL);
+      const r = Math.round((y - MARGIN) / CELL);
+
+      if (r < 0 || r >= SIZE || c < 0 || c >= SIZE) return;
+      if (board[r][c] !== EMPTY) return;
+
+      makeMove(r, c, playerColor);
+    });
+  }
+
+  // ─────────────────────────────────────
+  //  落子
+  // ─────────────────────────────────────
+  function makeMove(r, c, color) {
+    board[r][c] = color;
+    history.push({ r, c, color });
+    lastMove = { r, c };
+    drawAll();
+
+    // 判斷勝負
+    const line = checkWin(r, c, color);
+    if (line) {
+      winLine = line;
+      drawAll();
+      endGame(color);
+      return;
+    }
+
+    // 平手
+    if (history.length === SIZE * SIZE) {
+      endGame(null);
+      return;
+    }
+
+    // 換手
+    currentTurn = currentTurn === BLACK ? WHITE : BLACK;
+    updateStatus();
+
+    if (currentTurn === aiColor && !gameOver) {
+      isAiThinking = true;
+      updateStatus();
+      // 用 setTimeout 讓畫面先更新，再算 AI（不然會卡住）
+      setTimeout(() => {
+        const move = pickAiMove();
+        isAiThinking = false;
+        if (move) makeMove(move.r, move.c, aiColor);
+      }, 50);
+    }
+  }
+
+  // ─────────────────────────────────────
+  //  五連判斷
+  //  回傳獲勝的五個座標 (用於畫線)
+  // ─────────────────────────────────────
+  const DIRS = [[0, 1], [1, 0], [1, 1], [1, -1]];
+
+  function checkWin(r, c, color) {
+    for (const [dr, dc] of DIRS) {
+      const cells = [{ r, c }];
+      // 正方向
+      let nr = r + dr, nc = c + dc;
+      while (inBounds(nr, nc) && board[nr][nc] === color) {
+        cells.push({ r: nr, c: nc });
+        nr += dr; nc += dc;
+      }
+      // 反方向
+      nr = r - dr; nc = c - dc;
+      while (inBounds(nr, nc) && board[nr][nc] === color) {
+        cells.unshift({ r: nr, c: nc });
+        nr -= dr; nc -= dc;
+      }
+      if (cells.length >= 5) {
+        return cells.slice(0, 5);
+      }
+    }
+    return null;
+  }
+
+  function inBounds(r, c) {
+    return r >= 0 && r < SIZE && c >= 0 && c < SIZE;
+  }
+
+  // ─────────────────────────────────────
+  //  AI：根據難度決定策略
+  // ─────────────────────────────────────
+  function pickAiMove() {
+    if (history.length === 0) {
+      // AI 是先手，第一手下天元附近
+      const center = Math.floor(SIZE / 2);
+      return { r: center, c: center };
+    }
+
+    if (difficulty === 'easy') {
+      return easyMove();
+    } else if (difficulty === 'medium') {
+      return mediumMove();
+    } else {
+      return hardMove();
+    }
+  }
+
+  // ─── 簡單：隨機在已有棋子附近下 ───
+  function easyMove() {
+    const candidates = getCandidatePositions(1);
+    if (candidates.length === 0) {
+      return { r: Math.floor(SIZE/2), c: Math.floor(SIZE/2) };
+    }
+    return candidates[Math.floor(Math.random() * candidates.length)];
+  }
+
+  // ─── 中等：規則型 AI ───
+  // 1. 能贏就贏（自己連 5）
+  // 2. 必擋對方 4
+  // 3. 自己做 4
+  // 4. 必擋對方活 3
+  // 5. 自己做 3
+  // 6. 否則挑分數最高的
+  function mediumMove() {
+    const candidates = getCandidatePositions(2);
+    let bestScore = -Infinity;
+    let bestMoves = [];
+
+    for (const pos of candidates) {
+      // 評估「我下這裡」+「對方下這裡」兩個方向的價值
+      const myScore = evaluatePoint(pos.r, pos.c, aiColor);
+      const oppScore = evaluatePoint(pos.r, pos.c, playerColor);
+      // 進攻略重要：自己加權 1.1，防守 1.0
+      const score = myScore * 1.1 + oppScore;
+      if (score > bestScore) {
+        bestScore = score;
+        bestMoves = [pos];
+      } else if (score === bestScore) {
+        bestMoves.push(pos);
+      }
+    }
+
+    return bestMoves[Math.floor(Math.random() * bestMoves.length)];
+  }
+
+  // ─── 困難：Minimax with Alpha-Beta + 評估函式 ───
+  function hardMove() {
+    // 先檢查必勝/必擋（節省計算）
+    const urgent = findUrgentMove();
+    if (urgent) return urgent;
+
+    const candidates = getCandidatePositions(2);
+    // 候選太多就用啟發式排序、取前 N 個
+    const sortedCandidates = candidates
+      .map(pos => ({ ...pos, h: evaluatePoint(pos.r, pos.c, aiColor) + evaluatePoint(pos.r, pos.c, playerColor) }))
+      .sort((a, b) => b.h - a.h)
+      .slice(0, 12); // 只看前 12 個候選
+
+    let bestScore = -Infinity;
+    let bestMoves = [];
+    const DEPTH = 2; // 2 層深度（AI 走→玩家走→評估）
+
+    for (const pos of sortedCandidates) {
+      board[pos.r][pos.c] = aiColor;
+      const score = minimax(DEPTH - 1, -Infinity, Infinity, false, pos);
+      board[pos.r][pos.c] = EMPTY;
+
+      if (score > bestScore) {
+        bestScore = score;
+        bestMoves = [pos];
+      } else if (score === bestScore) {
+        bestMoves.push(pos);
+      }
+    }
+
+    return bestMoves[Math.floor(Math.random() * bestMoves.length)];
+  }
+
+  function minimax(depth, alpha, beta, isMaximizing, lastPos) {
+    // 檢查上一手是否導致勝負
+    if (lastPos) {
+      const color = isMaximizing ? playerColor : aiColor; // 上一手的顏色
+      if (checkWin(lastPos.r, lastPos.c, color)) {
+        return isMaximizing ? -100000 + (10 - depth) : 100000 - (10 - depth);
+      }
+    }
+
+    if (depth === 0) {
+      return evaluateBoard();
+    }
+
+    const candidates = getCandidatePositions(1)
+      .map(pos => ({ ...pos, h: evaluatePoint(pos.r, pos.c, aiColor) + evaluatePoint(pos.r, pos.c, playerColor) }))
+      .sort((a, b) => b.h - a.h)
+      .slice(0, 8);
+
+    if (candidates.length === 0) return 0;
+
+    if (isMaximizing) {
+      let maxEval = -Infinity;
+      for (const pos of candidates) {
+        board[pos.r][pos.c] = aiColor;
+        const evalScore = minimax(depth - 1, alpha, beta, false, pos);
+        board[pos.r][pos.c] = EMPTY;
+        maxEval = Math.max(maxEval, evalScore);
+        alpha = Math.max(alpha, evalScore);
+        if (beta <= alpha) break;
+      }
+      return maxEval;
+    } else {
+      let minEval = Infinity;
+      for (const pos of candidates) {
+        board[pos.r][pos.c] = playerColor;
+        const evalScore = minimax(depth - 1, alpha, beta, true, pos);
+        board[pos.r][pos.c] = EMPTY;
+        minEval = Math.min(minEval, evalScore);
+        beta = Math.min(beta, evalScore);
+        if (beta <= alpha) break;
+      }
+      return minEval;
+    }
+  }
+
+  // ─── 緊急走法：必勝、必擋 ───
+  function findUrgentMove() {
+    const candidates = getCandidatePositions(2);
+    // 1. 自己連 5 就贏
+    for (const pos of candidates) {
+      board[pos.r][pos.c] = aiColor;
+      const win = checkWin(pos.r, pos.c, aiColor);
+      board[pos.r][pos.c] = EMPTY;
+      if (win) return pos;
+    }
+    // 2. 對方下這裡會贏 → 必擋
+    for (const pos of candidates) {
+      board[pos.r][pos.c] = playerColor;
+      const win = checkWin(pos.r, pos.c, playerColor);
+      board[pos.r][pos.c] = EMPTY;
+      if (win) return pos;
+    }
+    return null;
+  }
+
+  // ─────────────────────────────────────
+  //  評估函式
+  //  pattern scoring：根據連子和開放程度給分
+  // ─────────────────────────────────────
+  // 形態分數對照（粗略）：
+  // 連 5: 100000 (贏)
+  // 活 4 (兩端皆空): 10000
+  // 死 4 (一端被擋): 1000
+  // 活 3: 1000
+  // 死 3: 100
+  // 活 2: 100
+  // 死 2: 10
+  function getPatternScore(count, openEnds) {
+    if (count >= 5) return 100000;
+    if (count === 4) {
+      if (openEnds === 2) return 10000;
+      if (openEnds === 1) return 1000;
+      return 0;
+    }
+    if (count === 3) {
+      if (openEnds === 2) return 1000;
+      if (openEnds === 1) return 100;
+      return 0;
+    }
+    if (count === 2) {
+      if (openEnds === 2) return 100;
+      if (openEnds === 1) return 10;
+      return 0;
+    }
+    if (count === 1 && openEnds === 2) return 1;
+    return 0;
+  }
+
+  // 評估「在 (r, c) 放下 color 顆子」會得多少分
+  function evaluatePoint(r, c, color) {
+    if (board[r][c] !== EMPTY) return 0;
+    board[r][c] = color;
+    let total = 0;
+    for (const [dr, dc] of DIRS) {
+      total += evalLine(r, c, dr, dc, color);
+    }
+    board[r][c] = EMPTY;
+    return total;
+  }
+
+  // 從 (r,c) 出發，朝 dir 方向看連線分數
+  function evalLine(r, c, dr, dc, color) {
+    let count = 1;
+    let openEnds = 0;
+
+    // 正方向
+    let nr = r + dr, nc = c + dc;
+    while (inBounds(nr, nc) && board[nr][nc] === color) {
+      count++; nr += dr; nc += dc;
+    }
+    if (inBounds(nr, nc) && board[nr][nc] === EMPTY) openEnds++;
+
+    // 反方向
+    nr = r - dr; nc = c - dc;
+    while (inBounds(nr, nc) && board[nr][nc] === color) {
+      count++; nr -= dr; nc -= dc;
+    }
+    if (inBounds(nr, nc) && board[nr][nc] === EMPTY) openEnds++;
+
+    return getPatternScore(count, openEnds);
+  }
+
+  // 評估整個棋盤對 AI 的有利程度
+  function evaluateBoard() {
+    let aiScore = 0;
+    let playerScore = 0;
+    // 用「線」掃描方式比較準確，但這裡用近似：對每個棋子計算其所在線的分數
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        if (board[r][c] === EMPTY) continue;
+        const color = board[r][c];
+        for (const [dr, dc] of DIRS) {
+          // 只在「線的起點」算（避免重複）
+          const pr = r - dr, pc = c - dc;
+          if (inBounds(pr, pc) && board[pr][pc] === color) continue;
+          // 計算這條線
+          let count = 1;
+          let nr = r + dr, nc = c + dc;
+          while (inBounds(nr, nc) && board[nr][nc] === color) {
+            count++; nr += dr; nc += dc;
+          }
+          let openEnds = 0;
+          if (inBounds(r - dr, c - dc) && board[r - dr][c - dc] === EMPTY) openEnds++;
+          if (inBounds(nr, nc) && board[nr][nc] === EMPTY) openEnds++;
+          const s = getPatternScore(count, openEnds);
+          if (color === aiColor) aiScore += s;
+          else playerScore += s;
+        }
+      }
+    }
+    return aiScore - playerScore * 1.05; // 略偏防守
+  }
+
+  // ─── 候選位置：找已有棋子周圍 N 格內的空位 ───
+  function getCandidatePositions(range) {
+    const set = new Set();
+    let hasAny = false;
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        if (board[r][c] === EMPTY) continue;
+        hasAny = true;
+        for (let dr = -range; dr <= range; dr++) {
+          for (let dc = -range; dc <= range; dc++) {
+            const nr = r + dr, nc = c + dc;
+            if (inBounds(nr, nc) && board[nr][nc] === EMPTY) {
+              set.add(nr * SIZE + nc);
+            }
+          }
+        }
+      }
+    }
+    if (!hasAny) {
+      // 棋盤空，回傳中心
+      const center = Math.floor(SIZE / 2);
+      return [{ r: center, c: center }];
+    }
+    return Array.from(set).map(idx => ({ r: Math.floor(idx / SIZE), c: idx % SIZE }));
+  }
+
+  // ─────────────────────────────────────
+  //  狀態文字
+  // ─────────────────────────────────────
+  function updateStatus() {
+    const el = document.getElementById('status');
+    const colorClass = currentTurn === BLACK ? 'black' : 'white';
+    const colorName = currentTurn === BLACK ? '執黑' : '執白';
+
+    if (isAiThinking) {
+      el.innerHTML = `
+        <div class="status-stone ${colorClass}"></div>
+        <div class="status-text"><span class="thinking-dots">電腦思考中</span></div>
+      `;
+    } else if (currentTurn === playerColor) {
+      el.innerHTML = `
+        <div class="status-stone ${colorClass}"></div>
+        <div class="status-text">輪到你下（${colorName}）</div>
+      `;
+    } else {
+      el.innerHTML = `
+        <div class="status-stone ${colorClass}"></div>
+        <div class="status-text">輪到電腦下</div>
+      `;
+    }
+  }
+
+  // ─────────────────────────────────────
+  //  遊戲結束
+  // ─────────────────────────────────────
+  function endGame(winner) {
+    gameOver = true;
+    const el = document.getElementById('status');
+
+    let statusHtml = '';
+    let bubble = '';
+
+    if (winner === playerColor) {
+      scores.wins++;
+      lastLoser = 'ai';
+      statusHtml = `
+        <div class="status-stone ${playerColor === BLACK ? 'black' : 'white'}"></div>
+        <div class="status-text win">你贏了！五子連珠</div>
+      `;
+      bubble = ['承讓承讓...', '高招！', '甘拜下風。', '再來一局？'][Math.floor(Math.random() * 4)];
+    } else if (winner === aiColor) {
+      scores.losses++;
+      lastLoser = 'player';
+      statusHtml = `
+        <div class="status-stone ${aiColor === BLACK ? 'black' : 'white'}"></div>
+        <div class="status-text lose">電腦贏了</div>
+      `;
+      bubble = ['哈哈，我贏了！', '勝負已分。', '不錯不錯。', difficulty === 'hard' ? '困難模式不是好惹的。' : '再來啊！'][Math.floor(Math.random() * 4)];
+    } else {
+      scores.draws++;
+      lastLoser = null;
+      statusHtml = `
+        <div class="status-stone black"></div>
+        <div class="status-text draw">平手</div>
+      `;
+      bubble = '勢均力敵。';
+    }
+
+    saveScores();
+    updateScoreboard();
+
+    el.innerHTML = statusHtml + `<div class="ai-bubble" style="margin-left:12px;">「${bubble}」</div>`;
+  }
+
+  // ─────────────────────────────────────
+  //  悔棋
+  // ─────────────────────────────────────
+  function undoMove() {
+    if (gameOver) return;
+    if (isAiThinking) return;
+    if (history.length < 2) return; // 至少要有玩家+AI 兩手
+
+    // 退兩步（玩家+AI）
+    const m1 = history.pop();
+    board[m1.r][m1.c] = EMPTY;
+    const m2 = history.pop();
+    board[m2.r][m2.c] = EMPTY;
+
+    lastMove = history.length > 0 ? history[history.length - 1] : null;
+    currentTurn = playerColor;
+    winLine = null;
+    drawAll();
+    updateStatus();
+  }
+
+  // ─────────────────────────────────────
+  //  計分
+  // ─────────────────────────────────────
+  function loadScores() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) scores = JSON.parse(raw);
+    } catch (e) {}
+    updateScoreboard();
+  }
+
+  function saveScores() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(scores));
+  }
+
+  function updateScoreboard() {
+    document.getElementById('score-wins').textContent = scores.wins || 0;
+    document.getElementById('score-draws').textContent = scores.draws || 0;
+    document.getElementById('score-losses').textContent = scores.losses || 0;
+  }
+
+  // ─────────────────────────────────────
+  //  新局
+  // ─────────────────────────────────────
+  function newGame() {
+    initBoard();
+    history = [];
+    lastMove = null;
+    winLine = null;
+    gameOver = false;
+    isAiThinking = false;
+
+    // 決定誰先（執黑）
+    let playerIsFirst;
+    if (lastLoser === 'player') playerIsFirst = true;
+    else if (lastLoser === 'ai') playerIsFirst = false;
+    else if (firstPlayer === 'player') playerIsFirst = true;
+    else if (firstPlayer === 'ai') playerIsFirst = false;
+    else playerIsFirst = Math.random() < 0.5;
+
+    playerColor = playerIsFirst ? BLACK : WHITE;
+    aiColor = playerIsFirst ? WHITE : BLACK;
+    currentTurn = BLACK;
+
+    drawAll();
+    updateStatus();
+
+    if (currentTurn === aiColor) {
+      isAiThinking = true;
+      updateStatus();
+      setTimeout(() => {
+        const move = pickAiMove();
+        isAiThinking = false;
+        if (move) makeMove(move.r, move.c, aiColor);
+      }, 300);
+    }
+  }
+
+  function resetScores() {
+    if (!confirm('要清空所有計分嗎？')) return;
+    scores = { wins: 0, losses: 0, draws: 0 };
+    lastLoser = null;
+    saveScores();
+    updateScoreboard();
+    newGame();
+  }
+
+  // ─────────────────────────────────────
+  //  控制按鈕
+  // ─────────────────────────────────────
+  document.getElementById('first-buttons').addEventListener('click', (e) => {
+    if (!e.target.dataset.first) return;
+    document.querySelectorAll('#first-buttons .chip-btn').forEach(b => b.classList.remove('active'));
+    e.target.classList.add('active');
+    firstPlayer = e.target.dataset.first;
+    lastLoser = null;
+    newGame();
+  });
+
+  document.getElementById('diff-buttons').addEventListener('click', (e) => {
+    if (!e.target.dataset.diff) return;
+    document.querySelectorAll('#diff-buttons .chip-btn').forEach(b => b.classList.remove('active'));
+    e.target.classList.add('active');
+    difficulty = e.target.dataset.diff;
+    lastLoser = null;
+    newGame();
+  });
+
+  // ─── 啟動 ───
+  initBoard();
+  drawGridLines();
+  setupCanvasClick();
+  loadScores();
+  newGame();
+</script>
+</body>
+</html>
